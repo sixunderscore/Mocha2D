@@ -35,13 +35,16 @@ public class SampleScreen implements Screen {
     }
 
     @Override
-    public void render(BatchRenderer batch) {
+    public void update() {
         if (this.t >= 1f) {
             this.t = 0;
         } else {
             this.t += Mocha2D.WINDOW.getDeltaTime() * this.rotationScalar;
         }
+    }
 
+    @Override
+    public void render(BatchRenderer batch) {
         float rad = MathUtils.lerp(0, MathUtils.PI_TIMES_2, this.t);
         float sin = MathUtils.lookupSin(rad);
 

@@ -27,6 +27,7 @@ public class Mocha2D {
         WINDOW.loop();
 
         WINDOW.close();
+        SDLInit.SDL_Quit();
         RENDER_CONTEXT.close();
     }
 }

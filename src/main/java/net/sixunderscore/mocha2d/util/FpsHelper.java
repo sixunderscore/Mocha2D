@@ -7,6 +7,7 @@ public class FpsHelper {
 
     // Fps Cap
     private boolean shouldCap;
+    private int capValue;
     private long targetFrameDurationNanos;
     private long nextFrameTimeNanos;
     private float sleepTimePaddingFactor;
@@ -36,6 +37,19 @@ public class FpsHelper {
     }
 
     public void setFpsCap(int fpsCap) {
+        this.capValue = fpsCap;
+        this.setCap(fpsCap);
+    }
+
+    public void setAfk() {
+        this.setCap(3);
+    }
+
+    public void wakeupFromAfk() {
+        this.setCap(this.capValue);
+    }
+
+    private void setCap(int fpsCap) {
         if (fpsCap > 0) {
             this.targetFrameDurationNanos = 1_000_000_000L / fpsCap;
             this.nextFrameTimeNanos = System.nanoTime() + this.targetFrameDurationNanos;

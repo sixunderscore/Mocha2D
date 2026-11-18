@@ -11,6 +11,9 @@ public interface Screen {
     default void onKeyPressed(int keycode, int scancode, boolean pressed, short mods) {}
     default void onTextTyped(String text) {}
     default void onWindowResized() {}
+    /// Runs even if the window isn't visible
+    void update();
+    /// Only runs if the window is visible
     void render(BatchRenderer batch);
     default void cleanUp() {}
 }

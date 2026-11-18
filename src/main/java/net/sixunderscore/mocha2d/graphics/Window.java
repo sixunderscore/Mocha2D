@@ -71,18 +71,14 @@ public class Window implements AutoCloseable {
                 continue;
             }
 
-            if (!this.shouldRender) {
-                try {
-                    Thread.sleep(1000);
-                } catch (InterruptedException _) {
-                }
-                continue;
-            }
-
             this.deltaTime.update();
             this.fpsHelper.updateCount();
 
-            this.renderSystem.render(this.screen, this.camera);
+            this.screen.update();
+
+            if (this.shouldRender) {
+                this.renderSystem.render(this.screen, this.camera);
+            }
 
             this.fpsHelper.cap();
         }
@@ -96,8 +92,14 @@ public class Window implements AutoCloseable {
                 case SDLEvents.SDL_EVENT_QUIT -> {
                     return false;
                 }
-                case SDLEvents.SDL_EVENT_WINDOW_OCCLUDED -> this.shouldRender = false;
-                case SDLEvents.SDL_EVENT_WINDOW_EXPOSED -> this.shouldRender = true;
+                case SDLEvents.SDL_EVENT_WINDOW_OCCLUDED -> {
+                    this.fpsHelper.setAfk();
+                    this.shouldRender = false;
+                }
+                case SDLEvents.SDL_EVENT_WINDOW_EXPOSED -> {
+                    this.fpsHelper.wakeupFromAfk();
+                    this.shouldRender = true;
+                }
                 case SDLEvents.SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED -> {
                     SDL_WindowEvent window = event.window();
                     this.width = window.data1();
@@ -195,6 +197,5 @@ public class Window implements AutoCloseable {
         this.camera.close();
         this.renderSystem.close();
         SDLVideo.SDL_DestroyWindow(this.window);
-        SDLInit.SDL_Quit();
     }
 }

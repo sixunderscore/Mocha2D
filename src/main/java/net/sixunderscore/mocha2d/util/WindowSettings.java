@@ -22,6 +22,9 @@ public class WindowSettings {
             public void init(ResourceManager resourceManager) {}
 
             @Override
+            public void update() {}
+
+            @Override
             public void render(BatchRenderer batch) {}
         };
     }
