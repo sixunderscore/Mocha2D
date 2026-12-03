@@ -31,8 +31,9 @@ public class MathUtils {
         float index = a * sinTableSizeOverPi2;
         int intIndex = (int) index;
         int i = intIndex & lookupTableMask;
+        int i1 = (intIndex + 1) & lookupTableMask;
 
-        return lerp(SIN_TABLE[i], SIN_TABLE[(i + 1) & lookupTableMask], index - intIndex);
+        return lerp(SIN_TABLE[i], SIN_TABLE[i1], index - intIndex);
     }
 
     /*
