@@ -53,7 +53,7 @@ public class FpsHelper {
         if (fpsCap > 0) {
             this.targetFrameDurationNanos = 1_000_000_000L / fpsCap;
             this.nextFrameTimeNanos = System.nanoTime() + this.targetFrameDurationNanos;
-            this.sleepTimePaddingFactor = Math.min(1f, MathUtils.lerp(1f, 0.1f, fpsCap / (this.windows ? 500f : 5000f)));
+            this.sleepTimePaddingFactor = Math.max(0, 1f - (fpsCap / (this.windows ? 500f : 5000f)));
             this.shouldCap = true;
         } else {
             this.shouldCap = false;
@@ -65,22 +65,20 @@ public class FpsHelper {
             return;
         }
 
-        if (this.sleepTimePaddingFactor > 0) {
+        long remainingFrameTime = this.nextFrameTimeNanos - System.nanoTime();
+
+        if (remainingFrameTime > 0 && this.sleepTimePaddingFactor > 0) {
             try {
-                long capTimeNanos = Math.max(this.nextFrameTimeNanos - System.nanoTime(), 0);
-
-                // We add a bit of padding in case the thread oversleeps
-                long sleepTarget = (long) (capTimeNanos * this.sleepTimePaddingFactor);
-
+                // We sleep slightly less time (sleepTimePaddingFactor) in case the thread oversleeps
+                long sleepTarget = (long) (remainingFrameTime * this.sleepTimePaddingFactor);
                 long sleepMillis = sleepTarget / 1_000_000;
                 int sleepNanos = (int) (sleepTarget % 1_000_000);
-
                 Thread.sleep(sleepMillis, sleepNanos);
             } catch (InterruptedException _) {
             }
         }
 
-        // If the thread wakes up before the total time is over spin wait the remaining time
+        // If the thread wakes up before the total time is over spin wait the remainingFrameTime time
         while (System.nanoTime() < this.nextFrameTimeNanos) {
             Thread.onSpinWait();
         }
