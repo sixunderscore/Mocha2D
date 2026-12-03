@@ -53,7 +53,7 @@ public class FpsHelper {
         if (fpsCap > 0) {
             this.targetFrameDurationNanos = 1_000_000_000L / fpsCap;
             this.nextFrameTimeNanos = System.nanoTime() + this.targetFrameDurationNanos;
-            this.sleepTimePaddingFactor = Math.max(0, 1f - (fpsCap / (this.windows ? 500f : 5000f)));
+            this.sleepTimePaddingFactor = Math.max(0.05f, 1f - (fpsCap / (this.windows ? 500f : 5000f)));
             this.shouldCap = true;
         } else {
             this.shouldCap = false;
@@ -67,7 +67,7 @@ public class FpsHelper {
 
         long remainingFrameTime = this.nextFrameTimeNanos - System.nanoTime();
 
-        if (remainingFrameTime > 0 && this.sleepTimePaddingFactor > 0) {
+        if (remainingFrameTime > 0) {
             try {
                 // We sleep slightly less time (sleepTimePaddingFactor) in case the thread oversleeps
                 long sleepTarget = (long) (remainingFrameTime * this.sleepTimePaddingFactor);
