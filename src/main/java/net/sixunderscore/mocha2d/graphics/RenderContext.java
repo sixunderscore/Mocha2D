@@ -22,7 +22,7 @@ public class RenderContext implements AutoCloseable {
     private long allocator;
 
     public RenderContext() {
-        this.instance = this.createInstance();
+        this.instance = this.createInstanceDebug();
     }
 
     public void init(RenderSettings settings) {
