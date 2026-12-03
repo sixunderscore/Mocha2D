@@ -8,8 +8,8 @@ layout(buffer_reference, scalar) buffer Tints {
 };
 
 layout(location = 0) in vec2 uvCoords;
-layout(location = 1) in float textureIndex;
-layout(location = 2) in float tintIndex;
+layout(location = 1) flat in uint textureIndex;
+layout(location = 2) flat in uint tintIndex;
 
 layout(set = 0, binding = 0) uniform sampler2D textures[];
 
@@ -20,8 +20,8 @@ layout(push_constant) uniform PushConstants {
 layout(location = 0) out vec4 outColor;
 
 void main() {
-    vec4 texColor = texture(textures[nonuniformEXT(uint(textureIndex))], uvCoords);
-    vec4 tintColor = pushConstants.tints.buff[uint(tintIndex)];
+    vec4 texColor = texture(textures[nonuniformEXT(textureIndex)], uvCoords);
+    vec4 tintColor = pushConstants.tints.buff[tintIndex];
 
     vec3 tinted = texColor.rgb * tintColor.rgb;
     vec3 final = mix(texColor.rgb, tinted, tintColor.a);

@@ -63,9 +63,9 @@ public class GraphicsPipeline implements AutoCloseable {
         VkVertexInputAttributeDescription.Buffer vertexAttributeDescriptions = VkVertexInputAttributeDescription.malloc(5, stack);
         vertexAttributeDescriptions.get(0).set(0, 0, VK14.VK_FORMAT_R32G32_SFLOAT, 0);
         vertexAttributeDescriptions.get(1).set(1, 0, VK14.VK_FORMAT_R32G32_SFLOAT, VertexData.POS_SIZE_BYTES);
-        vertexAttributeDescriptions.get(2).set(2, 0, VK14.VK_FORMAT_R32_SFLOAT, VertexData.POS_SIZE_BYTES + VertexData.UV_SIZE_BYTES);
-        vertexAttributeDescriptions.get(3).set(3, 0, VK14.VK_FORMAT_R32_SFLOAT, VertexData.POS_SIZE_BYTES + VertexData.UV_SIZE_BYTES + VertexData.TEX_INDEX_SIZE_BYTES);
-        vertexAttributeDescriptions.get(4).set(4, 0, VK14.VK_FORMAT_R32_SFLOAT, VertexData.POS_SIZE_BYTES + VertexData.UV_SIZE_BYTES + VertexData.TEX_INDEX_SIZE_BYTES + VertexData.TRANSFORM_INDEX_SIZE_BYTES);
+        vertexAttributeDescriptions.get(2).set(2, 0, VK14.VK_FORMAT_R32_UINT, VertexData.POS_SIZE_BYTES + VertexData.UV_SIZE_BYTES);
+        vertexAttributeDescriptions.get(3).set(3, 0, VK14.VK_FORMAT_R32_UINT, VertexData.POS_SIZE_BYTES + VertexData.UV_SIZE_BYTES + VertexData.TEX_INDEX_SIZE_BYTES);
+        vertexAttributeDescriptions.get(4).set(4, 0, VK14.VK_FORMAT_R32_UINT, VertexData.POS_SIZE_BYTES + VertexData.UV_SIZE_BYTES + VertexData.TEX_INDEX_SIZE_BYTES + VertexData.TRANSFORM_INDEX_SIZE_BYTES);
 
         VkPipelineVertexInputStateCreateInfo vertexInputStateCreateInfo = VkPipelineVertexInputStateCreateInfo.calloc(stack)
                 .pVertexBindingDescriptions(vertexBindingDescriptions)

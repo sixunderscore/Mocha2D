@@ -151,35 +151,35 @@ public class FrameResources implements AutoCloseable {
         MemoryUtil.memPutFloat(vertexPtr, bottomLeftY); vertexPtr += Float.BYTES;
         MemoryUtil.memPutFloat(vertexPtr, texture.topLeftU()); vertexPtr += Float.BYTES;
         MemoryUtil.memPutFloat(vertexPtr, texture.topLeftV()); vertexPtr += Float.BYTES;
-        MemoryUtil.memPutFloat(vertexPtr, texIdx); vertexPtr += Float.BYTES;
-        MemoryUtil.memPutFloat(vertexPtr, transformIdx); vertexPtr += Float.BYTES;
-        MemoryUtil.memPutFloat(vertexPtr, tintIdx); vertexPtr += Float.BYTES;
+        MemoryUtil.memPutInt(vertexPtr, texIdx); vertexPtr += Integer.BYTES;
+        MemoryUtil.memPutInt(vertexPtr, transformIdx); vertexPtr += Integer.BYTES;
+        MemoryUtil.memPutInt(vertexPtr, tintIdx); vertexPtr += Integer.BYTES;
 
         MemoryUtil.memPutFloat(vertexPtr, bottomRightX); vertexPtr += Float.BYTES;
         MemoryUtil.memPutFloat(vertexPtr, bottomRightY); vertexPtr += Float.BYTES;
         MemoryUtil.memPutFloat(vertexPtr, texture.topRightU()); vertexPtr += Float.BYTES;
         MemoryUtil.memPutFloat(vertexPtr, texture.topRightV()); vertexPtr += Float.BYTES;
-        MemoryUtil.memPutFloat(vertexPtr, texIdx); vertexPtr += Float.BYTES;
-        MemoryUtil.memPutFloat(vertexPtr, transformIdx); vertexPtr += Float.BYTES;
-        MemoryUtil.memPutFloat(vertexPtr, tintIdx); vertexPtr += Float.BYTES;
+        MemoryUtil.memPutInt(vertexPtr, texIdx); vertexPtr += Integer.BYTES;
+        MemoryUtil.memPutInt(vertexPtr, transformIdx); vertexPtr += Integer.BYTES;
+        MemoryUtil.memPutInt(vertexPtr, tintIdx); vertexPtr += Integer.BYTES;
 
         MemoryUtil.memPutFloat(vertexPtr, topLeftX); vertexPtr += Float.BYTES;
         MemoryUtil.memPutFloat(vertexPtr, topLeftY); vertexPtr += Float.BYTES;
         MemoryUtil.memPutFloat(vertexPtr, texture.bottomLeftU()); vertexPtr += Float.BYTES;
         MemoryUtil.memPutFloat(vertexPtr, texture.bottomLeftV()); vertexPtr += Float.BYTES;
-        MemoryUtil.memPutFloat(vertexPtr, texIdx); vertexPtr += Float.BYTES;
-        MemoryUtil.memPutFloat(vertexPtr, transformIdx); vertexPtr += Float.BYTES;
-        MemoryUtil.memPutFloat(vertexPtr, tintIdx); vertexPtr += Float.BYTES;
+        MemoryUtil.memPutInt(vertexPtr, texIdx); vertexPtr += Integer.BYTES;
+        MemoryUtil.memPutInt(vertexPtr, transformIdx); vertexPtr += Integer.BYTES;
+        MemoryUtil.memPutInt(vertexPtr, tintIdx); vertexPtr += Integer.BYTES;
 
         MemoryUtil.memPutFloat(vertexPtr, topRightX); vertexPtr += Float.BYTES;
         MemoryUtil.memPutFloat(vertexPtr, topRightY); vertexPtr += Float.BYTES;
         MemoryUtil.memPutFloat(vertexPtr, texture.bottomRightU()); vertexPtr += Float.BYTES;
         MemoryUtil.memPutFloat(vertexPtr, texture.bottomRightV()); vertexPtr += Float.BYTES;
-        MemoryUtil.memPutFloat(vertexPtr, texIdx); vertexPtr += Float.BYTES;
-        MemoryUtil.memPutFloat(vertexPtr, transformIdx); vertexPtr += Float.BYTES;
-        MemoryUtil.memPutFloat(vertexPtr, tintIdx);
+        MemoryUtil.memPutInt(vertexPtr, texIdx); vertexPtr += Integer.BYTES;
+        MemoryUtil.memPutInt(vertexPtr, transformIdx); vertexPtr += Integer.BYTES;
+        MemoryUtil.memPutInt(vertexPtr, tintIdx);
 
-        this.vertexWriteOffset += (28 * Float.BYTES);
+        this.vertexWriteOffset += (16 * Float.BYTES) + (12 * Integer.BYTES);
     }
 
     public void recordCommands(MemoryStack stack, SwapChain swapChain, ResourceManager resourceManager, ViewportScissor viewportScissor, GraphicsPipeline pipeline, int imageIndex, VkClearColorValue clearColorValue, OrthographicCamera camera) {
