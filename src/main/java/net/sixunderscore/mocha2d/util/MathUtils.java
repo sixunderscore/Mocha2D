@@ -6,7 +6,7 @@ public class MathUtils {
     public static final float PI_OVER_2 = PI_f / 2f;
 
     private static final int TABLE_SIZE = 1024;
-    private static final float[] sinTable = createSinTable();
+    private static final float[] SIN_TABLE = createSinTable();
     private static final float sinTableSizeOverPi2 = TABLE_SIZE / PI_TIMES_2;
     private static final int lookupTableMask = TABLE_SIZE - 1;
 
@@ -32,7 +32,7 @@ public class MathUtils {
         int intIndex = (int) index;
         int i = intIndex & lookupTableMask;
 
-        return lerp(sinTable[i], sinTable[(i + 1) & lookupTableMask], index - intIndex);
+        return lerp(SIN_TABLE[i], SIN_TABLE[(i + 1) & lookupTableMask], index - intIndex);
     }
 
     /*
