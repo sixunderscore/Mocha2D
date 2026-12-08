@@ -17,7 +17,7 @@ public class Main {
                         new TextureFile("sample_assets/textures/logo.jpg", false, "logo")
                 )
                 .setTtfFiles(
-                        new TtfFile("sample_assets/fonts/Roboto-Regular.ttf", 64, "roboto")
+                        new TtfFile("sample_assets/fonts/Roboto-Regular.ttf", 64, "roboto", 33, 255)
                 );
         Mocha2D.start(renderSettings);
     }

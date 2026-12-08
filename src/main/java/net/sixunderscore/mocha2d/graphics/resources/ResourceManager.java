@@ -6,7 +6,6 @@ import net.sixunderscore.mocha2d.graphics.resources.textures.TextureData;
 import net.sixunderscore.mocha2d.graphics.resources.textures.TextureRegion;
 import net.sixunderscore.mocha2d.graphics.util.CommandPool;
 import net.sixunderscore.mocha2d.graphics.util.SyncUtils;
-import net.sixunderscore.mocha2d.graphics.resources.text.TextData;
 import net.sixunderscore.mocha2d.graphics.resources.text.BitmapFont;
 import net.sixunderscore.mocha2d.graphics.util.GpuBuffer;
 import net.sixunderscore.mocha2d.util.ResourceUtils;
@@ -212,13 +211,13 @@ public class ResourceManager implements AutoCloseable {
 
         // Font atlas dimensions
         int charPixelHeight = file.charPixelHeight();
-        int grayscaleSideSize = ((int) Math.ceil(Math.sqrt(TextData.NUM_CHARS))) * charPixelHeight;
+        int grayscaleSideSize = ((int) Math.ceil(Math.sqrt(file.numCharsToBake()))) * charPixelHeight;
         int grayscaleTotalSize = grayscaleSideSize * grayscaleSideSize;
 
         // Use STB to generate a grayscale font atlas
         ByteBuffer grayscaleImageBuffer = MemoryUtil.memAlloc(grayscaleTotalSize);
-        STBTTBakedChar.Buffer charData = STBTTBakedChar.malloc(TextData.NUM_CHARS, stack);
-        STBTruetype.stbtt_BakeFontBitmap(ttfFileData, charPixelHeight, grayscaleImageBuffer, grayscaleSideSize, grayscaleSideSize, TextData.FIRST_CHAR, charData);
+        STBTTBakedChar.Buffer charData = STBTTBakedChar.malloc(file.numCharsToBake(), stack);
+        STBTruetype.stbtt_BakeFontBitmap(ttfFileData, charPixelHeight, grayscaleImageBuffer, grayscaleSideSize, grayscaleSideSize, file.firstCharToBake(), charData);
 
         // Convert to RGBA
         try (TextureData textureData = ResourceUtils.convertGrayscaleToRGBA(grayscaleImageBuffer, grayscaleSideSize, grayscaleTotalSize)) {
@@ -228,7 +227,7 @@ public class ResourceManager implements AutoCloseable {
             // Upload data from staging buffer to GPU memory
             fontAtlas.recordUploadCommands(stack, commandBuffer, stagingImageBuffer);
 
-            BitmapFont bitmapFont = new BitmapFont(fontAtlas, charPixelHeight, charData, fontInfo);
+            BitmapFont bitmapFont = new BitmapFont(fontAtlas, charPixelHeight, charData, fontInfo, file);
 
             MemoryUtil.memFree(grayscaleImageBuffer);
             MemoryUtil.memFree(ttfFileData);

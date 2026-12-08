@@ -120,7 +120,7 @@ public class BatchRenderer implements AutoCloseable {
         int charResolution = bitmapFont.getCharResolution();
 
         for (int i = 0; i < strLength; ++i) {
-            char c = text.charAt(i);
+            int c = text.codePointAt(i);
 
             switch (c) {
                 case ' ' -> cursorX += (charResolution * charScale) / 2.5f;
