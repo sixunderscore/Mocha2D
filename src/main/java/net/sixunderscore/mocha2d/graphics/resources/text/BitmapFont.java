@@ -3,8 +3,8 @@ package net.sixunderscore.mocha2d.graphics.resources.text;
 import net.sixunderscore.mocha2d.graphics.resources.TtfFile;
 import net.sixunderscore.mocha2d.graphics.resources.textures.TextureAtlas;
 import net.sixunderscore.mocha2d.graphics.resources.textures.TextureRegion;
-import org.lwjgl.stb.STBTTBakedChar;
 import org.lwjgl.stb.STBTTFontinfo;
+import org.lwjgl.stb.STBTTPackedchar;
 import org.lwjgl.stb.STBTruetype;
 import org.lwjgl.system.MemoryStack;
 
@@ -15,20 +15,20 @@ public class BitmapFont {
     private final int charResolution;
     private final int firstChar;
 
-    public BitmapFont(TextureAtlas fontAtlas, int charResolution, STBTTBakedChar.Buffer charsData, STBTTFontinfo fontInfo, TtfFile file) {
+    public BitmapFont(TextureAtlas fontAtlas, int charResolution, STBTTPackedchar.Buffer charsData, STBTTFontinfo fontInfo, TtfFile file) {
         this.glyphDataArr = new GlyphData[file.numCharsToBake()];
         this.charResolution = charResolution;
         this.firstChar = file.firstCharToBake();
         this.loadTextureRegionsAndGlyphData(fontAtlas, charsData, fontInfo, charResolution, file.lastCharToBake());
     }
 
-    private void loadTextureRegionsAndGlyphData(TextureAtlas fontAtlas, STBTTBakedChar.Buffer charsData, STBTTFontinfo fontInfo, int charResolution, int lastChar) {
+    private void loadTextureRegionsAndGlyphData(TextureAtlas fontAtlas, STBTTPackedchar.Buffer charsData, STBTTFontinfo fontInfo, int charResolution, int lastChar) {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             float fontScale = STBTruetype.stbtt_ScaleForPixelHeight(fontInfo, charResolution);
 
             for (int c = this.firstChar; c <= lastChar; ++c) {
                 int index = c - this.firstChar;
-                STBTTBakedChar charData = charsData.get(index);
+                STBTTPackedchar charData = charsData.get(index);
                 TextureRegion charTextureRegion = fontAtlas.getRegion(charData.x0(), charData.x1(), charData.y0(), charData.y1());
 
                 this.glyphDataArr[index] = new GlyphData(charTextureRegion, this.getCharDescent(stack, fontInfo, c, fontScale), charData.xadvance());
@@ -55,7 +55,7 @@ public class BitmapFont {
         int strLength = text.length();
         float cursor = 0;
 
-        for (int i = 0; i < strLength; ++i) {
+        for (int i = 0; i < strLength;) {
             int c = text.codePointAt(i);
 
             switch (c) {
@@ -66,6 +66,8 @@ public class BitmapFont {
                 }
                 default -> cursor += this.getGlyphData(c).advance() * charScale;
             }
+
+            i += Character.charCount(c);
         }
 
         return cursor;

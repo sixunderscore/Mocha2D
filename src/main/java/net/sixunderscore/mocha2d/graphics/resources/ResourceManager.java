@@ -9,9 +9,7 @@ import net.sixunderscore.mocha2d.graphics.util.SyncUtils;
 import net.sixunderscore.mocha2d.graphics.resources.text.BitmapFont;
 import net.sixunderscore.mocha2d.graphics.util.GpuBuffer;
 import net.sixunderscore.mocha2d.util.ResourceUtils;
-import org.lwjgl.stb.STBTTBakedChar;
-import org.lwjgl.stb.STBTTFontinfo;
-import org.lwjgl.stb.STBTruetype;
+import org.lwjgl.stb.*;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
 import org.lwjgl.vulkan.*;
@@ -201,6 +199,7 @@ public class ResourceManager implements AutoCloseable {
         }
     }
 
+    // Tries to fit the font atlas into the smallest power of two size it can
     private Map.Entry<BitmapFont, TextureAtlas> createBitmapFont(MemoryStack stack, VkCommandBuffer commandBuffer, TtfFile file, int textureIndex, List<GpuBuffer> stagingBuffersToFree) {
         STBTTFontinfo fontInfo = STBTTFontinfo.malloc(stack);
         ByteBuffer ttfFileData = ResourceUtils.loadRawFile(file.path());
@@ -209,18 +208,48 @@ public class ResourceManager implements AutoCloseable {
             throw new IllegalStateException("Unable to initialize font: " + file.path());
         }
 
-        // Font atlas dimensions
         int charPixelHeight = file.charPixelHeight();
-        int grayscaleSideSize = ((int) Math.ceil(Math.sqrt(file.numCharsToBake()))) * charPixelHeight;
-        int grayscaleTotalSize = grayscaleSideSize * grayscaleSideSize;
+        int numChars = file.numCharsToBake();
+        int grayscaleSide = 256;
+        int grayscaleTotal = grayscaleSide * grayscaleSide;
+        ByteBuffer grayscalePixels = null;
+        STBTTPackContext packContext = STBTTPackContext.malloc(stack);
+        STBTTPackedchar.Buffer charData = STBTTPackedchar.malloc(numChars);
+        boolean packed = false;
 
-        // Use STB to generate a grayscale font atlas
-        ByteBuffer grayscaleImageBuffer = MemoryUtil.memAlloc(grayscaleTotalSize);
-        STBTTBakedChar.Buffer charData = STBTTBakedChar.malloc(file.numCharsToBake(), stack);
-        STBTruetype.stbtt_BakeFontBitmap(ttfFileData, charPixelHeight, grayscaleImageBuffer, grayscaleSideSize, grayscaleSideSize, file.firstCharToBake(), charData);
+        while (!packed) {
+            grayscalePixels = MemoryUtil.memAlloc(grayscaleTotal);
+
+            if (!STBTruetype.stbtt_PackBegin(packContext, grayscalePixels, grayscaleSide, grayscaleSide, 0, 1, MemoryUtil.NULL)) {
+                throw new IllegalStateException("Failed to pack font");
+            }
+
+            // Single continuous range
+            STBTTPackRange.Buffer ranges = STBTTPackRange.malloc(1, stack);
+            ranges.get(0)
+                    .font_size(charPixelHeight)
+                    .first_unicode_codepoint_in_range(file.firstCharToBake())
+                    .num_chars(numChars)
+                    .chardata_for_range(charData)
+                    .array_of_unicode_codepoints(null);
+
+            packed = STBTruetype.stbtt_PackFontRanges(packContext, ttfFileData, 0, ranges);
+
+            STBTruetype.stbtt_PackEnd(packContext);
+
+            if (!packed) {
+                grayscaleSide *= 2;
+                grayscaleTotal = grayscaleSide * grayscaleSide;
+                MemoryUtil.memFree(grayscalePixels);
+
+                if (grayscaleSide > 4096) {
+                    throw new IllegalStateException("Failed to pack font");
+                }
+            }
+        }
 
         // Convert to RGBA
-        try (TextureData textureData = ResourceUtils.convertGrayscaleToRGBA(grayscaleImageBuffer, grayscaleSideSize, grayscaleTotalSize)) {
+        try (TextureData textureData = ResourceUtils.convertGrayscaleToRGBA(grayscalePixels, grayscaleSide, grayscaleTotal)) {
             TextureAtlas fontAtlas = new TextureAtlas(textureData.width(), textureData.height(), false, textureIndex);
             GpuBuffer stagingImageBuffer = ResourceUtils.createStagingImageBuffer(stack, textureData);
 
@@ -229,8 +258,9 @@ public class ResourceManager implements AutoCloseable {
 
             BitmapFont bitmapFont = new BitmapFont(fontAtlas, charPixelHeight, charData, fontInfo, file);
 
-            MemoryUtil.memFree(grayscaleImageBuffer);
+            MemoryUtil.memFree(grayscalePixels);
             MemoryUtil.memFree(ttfFileData);
+            MemoryUtil.memFree(charData);
             stagingBuffersToFree.add(stagingImageBuffer);
 
             return Map.entry(bitmapFont, fontAtlas);
