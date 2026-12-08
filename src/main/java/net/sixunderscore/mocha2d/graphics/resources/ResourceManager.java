@@ -36,16 +36,16 @@ public class ResourceManager implements AutoCloseable {
         }
 
         try (MemoryStack stack = MemoryStack.stackPush()) {
-            this.atlasMap = new HashMap<>(textureFiles.length);
-            this.bitmapFontMap = new HashMap<>(ttfFiles.length);
             int textureCount = textureFiles.length + ttfFiles.length;
+            this.atlasMap = new HashMap<>(textureCount);
+            this.bitmapFontMap = new HashMap<>(ttfFiles.length);
 
-            this.descriptorPool = createDescriptorPool(stack, textureCount);
-            this.descriptorSetLayout = createDescriptorSetLayout(stack, textureCount);
-            this.descriptorSet = allocateDescriptorSet(stack);
+            this.descriptorPool = this.createDescriptorPool(stack, textureCount);
+            this.descriptorSetLayout = this.createDescriptorSetLayout(stack, textureCount);
+            this.descriptorSet = this.allocateDescriptorSet(stack);
 
-            this.linearSampler = createSampler(stack, VK14.VK_FILTER_LINEAR, VK14.VK_FILTER_LINEAR);
-            this.nearestSampler = createSampler(stack, VK14.VK_FILTER_NEAREST, VK14.VK_FILTER_NEAREST);
+            this.linearSampler = this.createSampler(stack, VK14.VK_FILTER_LINEAR, VK14.VK_FILTER_LINEAR);
+            this.nearestSampler = this.createSampler(stack, VK14.VK_FILTER_NEAREST, VK14.VK_FILTER_NEAREST);
 
             this.uploadTextures(stack, textureFiles, ttfFiles, textureCount);
         }
@@ -165,7 +165,7 @@ public class ResourceManager implements AutoCloseable {
         stagingBuffersToFree.forEach(GpuBuffer::close);
 
         // Adding regular textures and bitmap font atlas textures to descriptor set
-        VkDescriptorImageInfo.Buffer descriptorImagesInfo = VkDescriptorImageInfo.calloc(textureCount, stack);
+        VkDescriptorImageInfo.Buffer descriptorImagesInfo = VkDescriptorImageInfo.malloc(textureCount, stack);
 
         for (TextureAtlas atlas : this.atlasMap.values()) {
             descriptorImagesInfo.get(atlas.getImageIndex())
