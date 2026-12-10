@@ -19,12 +19,12 @@ public class OrthographicCamera implements AutoCloseable {
         float m32 =  0.1f / (0.1f - 100f) + m22 * (-20f);
 
         MemoryUtil.memPutFloat(this.matrixPtr, 2.0f / windowWidth); // m00
-        MemoryUtil.memPutFloat(this.matrixPtr+  5 * Float.BYTES, -2.0f / windowHeight); // m11
-        MemoryUtil.memPutFloat(this.matrixPtr+ 10 * Float.BYTES, m22); // m22
-        MemoryUtil.memPutFloat(this.matrixPtr+ 12 * Float.BYTES, -1.0f); // m30
-        MemoryUtil.memPutFloat(this.matrixPtr+ 13 * Float.BYTES, 1.0f); // m31
-        MemoryUtil.memPutFloat(this.matrixPtr+ 14 * Float.BYTES, m32); // m32
-        MemoryUtil.memPutFloat(this.matrixPtr+ 15 * Float.BYTES, 1.0f); // m33
+        MemoryUtil.memPutFloat(this.matrixPtr +  5 * Float.BYTES, -2.0f / windowHeight); // m11
+        MemoryUtil.memPutFloat(this.matrixPtr + 10 * Float.BYTES, m22); // m22
+        MemoryUtil.memPutFloat(this.matrixPtr + 12 * Float.BYTES, -1.0f); // m30
+        MemoryUtil.memPutFloat(this.matrixPtr + 13 * Float.BYTES, 1.0f); // m31
+        MemoryUtil.memPutFloat(this.matrixPtr + 14 * Float.BYTES, m32); // m32
+        MemoryUtil.memPutFloat(this.matrixPtr + 15 * Float.BYTES, 1.0f); // m33
     }
 
     public void adjustProjection() {
