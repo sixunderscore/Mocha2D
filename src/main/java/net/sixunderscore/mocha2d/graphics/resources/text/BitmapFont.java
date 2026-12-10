@@ -53,24 +53,24 @@ public class BitmapFont {
 
     public float getTextWidth(String text, float charScale) {
         int strLength = text.length();
-        float cursor = 0;
+        float width = 0;
 
         for (int i = 0; i < strLength;) {
             int c = text.codePointAt(i);
 
             switch (c) {
-                case ' ' -> cursor += (this.charResolution * charScale) / 2.5f;
-                case '\t' -> cursor += (this.charResolution * charScale) * 1.5f;
+                case ' ' -> width += (this.charResolution * charScale) / 2.5f;
+                case '\t' -> width += (this.charResolution * charScale) * 1.5f;
                 case '\n' -> {
-                    return cursor;
+                    return width;
                 }
-                default -> cursor += this.getGlyphData(c).advance() * charScale;
+                default -> width += this.getGlyphData(c).advance() * charScale;
             }
 
             i += Character.charCount(c);
         }
 
-        return cursor;
+        return width;
     }
 
     public int getCharResolution() {

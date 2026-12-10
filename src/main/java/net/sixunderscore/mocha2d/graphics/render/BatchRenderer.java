@@ -119,7 +119,7 @@ public class BatchRenderer implements AutoCloseable {
         int strLength = text.length();
         int charResolution = bitmapFont.getCharResolution();
 
-        for (int i = 0; i < strLength; ++i) {
+        for (int i = 0; i < strLength;) {
             int c = text.codePointAt(i);
 
             switch (c) {
@@ -145,6 +145,8 @@ public class BatchRenderer implements AutoCloseable {
                     cursorX += glyphData.advance() * charScale;
                 }
             }
+
+            i += Character.charCount(c);
         }
     }
 
