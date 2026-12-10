@@ -12,19 +12,19 @@ import java.nio.IntBuffer;
 
 public class BitmapFont {
     private final GlyphData[] glyphDataArr;
-    private final int charResolution;
+    private final int charPixelHeight;
     private final int firstChar;
 
-    public BitmapFont(TextureAtlas fontAtlas, int charResolution, STBTTPackedchar.Buffer charsData, STBTTFontinfo fontInfo, TtfFile file) {
+    public BitmapFont(TextureAtlas fontAtlas, int charPixelHeight, STBTTPackedchar.Buffer charsData, STBTTFontinfo fontInfo, TtfFile file) {
         this.glyphDataArr = new GlyphData[file.numCharsToBake()];
-        this.charResolution = charResolution;
+        this.charPixelHeight = charPixelHeight;
         this.firstChar = file.firstCharToBake();
-        this.loadTextureRegionsAndGlyphData(fontAtlas, charsData, fontInfo, charResolution, file.lastCharToBake());
+        this.loadTextureRegionsAndGlyphData(fontAtlas, charsData, fontInfo, charPixelHeight, file.lastCharToBake());
     }
 
-    private void loadTextureRegionsAndGlyphData(TextureAtlas fontAtlas, STBTTPackedchar.Buffer charsData, STBTTFontinfo fontInfo, int charResolution, int lastChar) {
+    private void loadTextureRegionsAndGlyphData(TextureAtlas fontAtlas, STBTTPackedchar.Buffer charsData, STBTTFontinfo fontInfo, int charPixelHeight, int lastChar) {
         try (MemoryStack stack = MemoryStack.stackPush()) {
-            float fontScale = STBTruetype.stbtt_ScaleForPixelHeight(fontInfo, charResolution);
+            float fontScale = STBTruetype.stbtt_ScaleForPixelHeight(fontInfo, charPixelHeight);
 
             for (int c = this.firstChar; c <= lastChar; ++c) {
                 int index = c - this.firstChar;
@@ -59,8 +59,8 @@ public class BitmapFont {
             int c = text.codePointAt(i);
 
             switch (c) {
-                case ' ' -> width += (this.charResolution * charScale) / 2.5f;
-                case '\t' -> width += (this.charResolution * charScale) * 1.5f;
+                case ' ' -> width += (this.charPixelHeight * charScale) / 2.5f;
+                case '\t' -> width += (this.charPixelHeight * charScale) * 1.5f;
                 case '\n' -> {
                     return width;
                 }
@@ -73,7 +73,7 @@ public class BitmapFont {
         return width;
     }
 
-    public int getCharResolution() {
-        return this.charResolution;
+    public int getCharPixelHeight() {
+        return this.charPixelHeight;
     }
 }

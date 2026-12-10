@@ -117,17 +117,17 @@ public class BatchRenderer implements AutoCloseable {
         float cursorX = x;
         float cursorY = y;
         int strLength = text.length();
-        int charResolution = bitmapFont.getCharResolution();
+        int charPixelHeight = bitmapFont.getCharPixelHeight();
 
         for (int i = 0; i < strLength;) {
             int c = text.codePointAt(i);
 
             switch (c) {
-                case ' ' -> cursorX += (charResolution * charScale) / 2.5f;
-                case '\t' -> cursorX += (charResolution * charScale) * 1.5f;
+                case ' ' -> cursorX += (charPixelHeight * charScale) / 2.5f;
+                case '\t' -> cursorX += (charPixelHeight * charScale) * 1.5f;
                 case '\n' -> {
                     cursorX = x;
-                    cursorY -= charResolution * charScale;
+                    cursorY -= charPixelHeight * charScale;
                 }
                 default -> {
                     GlyphData glyphData = bitmapFont.getGlyphData(c);
