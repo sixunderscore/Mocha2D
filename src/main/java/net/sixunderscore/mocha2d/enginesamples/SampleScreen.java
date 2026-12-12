@@ -10,14 +10,14 @@ import net.sixunderscore.mocha2d.util.MathUtils;
 import org.lwjgl.sdl.SDLKeycode;
 
 public class SampleScreen implements Screen {
-    private TextureRegion logoTexture;
+    private TextureRegion sampleTexture;
     private BitmapFont bitmapFont;
     private float t;
     private float rotationScalar;
 
     @Override
     public void init(ResourceManager resourceManager) {
-        this.logoTexture = resourceManager.getFullTexture("logo");
+        this.sampleTexture = resourceManager.getFullTexture("sample");
         this.bitmapFont = resourceManager.getBitmapFont("roboto");
         this.t = 0;
         this.rotationScalar = 0.6f;
@@ -51,7 +51,7 @@ public class SampleScreen implements Screen {
         int transformIndex = batch.addScalingRotationTransform(sin, sin, rad, Mocha2D.WINDOW.getWidth() / 2f, Mocha2D.WINDOW.getHeight() / 2f);
         int tintIndex = batch.addTint((byte) 255, (byte) 0, (byte) 0, Math.abs(sin));
 
-        batch.addSprite(this.logoTexture, Mocha2D.WINDOW.getWidth() / 2f - 150, Mocha2D.WINDOW.getHeight() / 2f - 150, 300, 300, transformIndex);
+        batch.addSprite(this.sampleTexture, Mocha2D.WINDOW.getWidth() / 2f - 150, Mocha2D.WINDOW.getHeight() / 2f - 150, 300, 300, transformIndex);
         batch.addText(this.bitmapFont, "FPS: " + Mocha2D.WINDOW.getFpsCount(), 10, Mocha2D.WINDOW.getHeight() - 50, 1.1f, BatchRenderer.NO_TRANSFORM, tintIndex);
     }
 }

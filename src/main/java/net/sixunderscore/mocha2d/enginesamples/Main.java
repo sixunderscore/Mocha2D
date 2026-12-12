@@ -14,7 +14,7 @@ public class Main {
 
         RenderSettings renderSettings = new RenderSettings()
                 .setTextureFiles(
-                        new TextureFile("sample_assets/textures/logo.jpg", false, "logo")
+                        new TextureFile("sample_assets/textures/sample.jpg", false, "sample")
                 )
                 .setTtfFiles(
                         new TtfFile("sample_assets/fonts/Roboto-Regular.ttf", 64, "roboto")
