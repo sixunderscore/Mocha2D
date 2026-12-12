@@ -1,6 +1,8 @@
 package net.sixunderscore.mocha2d.graphics.resources;
 
 import net.sixunderscore.mocha2d.Mocha2D;
+import net.sixunderscore.mocha2d.graphics.resources.text.BakedBitmapFont;
+import net.sixunderscore.mocha2d.graphics.resources.text.GrayscaleAtlasPackResult;
 import net.sixunderscore.mocha2d.graphics.resources.textures.TextureAtlas;
 import net.sixunderscore.mocha2d.graphics.resources.textures.TextureData;
 import net.sixunderscore.mocha2d.graphics.resources.textures.TextureRegion;
@@ -23,7 +25,7 @@ import java.util.Map;
 
 public class ResourceManager implements AutoCloseable {
     private final Map<String, TextureAtlas> atlasMap;
-    private final Map<String, BitmapFont> bitmapFontMap;
+    private final Map<String, BakedBitmapFont> bitmapFontMap;
     private final long descriptorPool;
     private final long descriptorSet;
     private final long descriptorSetLayout;
@@ -138,9 +140,10 @@ public class ResourceManager implements AutoCloseable {
             }
 
             for (TtfFile file : ttfFiles) {
-                Map.Entry<BitmapFont, TextureAtlas> bitmapFontAndAtlas = this.createBitmapFont(stack, commandBuffer, file, textureIndex++, stagingBuffersToFree);
-                this.bitmapFontMap.put(file.resourceKey(), bitmapFontAndAtlas.getKey());
-                this.atlasMap.put(file.resourceKey() + "_atlas", bitmapFontAndAtlas.getValue());
+                String resourceKey = file.resourceKey();
+                Map.Entry<BakedBitmapFont, TextureAtlas> bitmapFont = this.createBakedBitmapFont(stack, commandBuffer, file, resourceKey, textureIndex++, stagingBuffersToFree);
+                this.bitmapFontMap.put(resourceKey, bitmapFont.getKey());
+                this.atlasMap.put(resourceKey + "_atlas", bitmapFont.getValue());
             }
 
             VK14.vkEndCommandBuffer(commandBuffer);
@@ -158,10 +161,7 @@ public class ResourceManager implements AutoCloseable {
             VK14.vkWaitForFences(Mocha2D.RENDER_CONTEXT.getLogicalDevice(), imagesUploadedFence, true, Long.MAX_VALUE);
         }
 
-        // Clean up fence
         VK14.vkDestroyFence(Mocha2D.RENDER_CONTEXT.getLogicalDevice(), imagesUploadedFence, null);
-
-        // Clean up all staging buffers after textures have been uploaded
         stagingBuffersToFree.forEach(GpuBuffer::close);
 
         // Adding regular textures and bitmap font atlas textures to descriptor set
@@ -190,7 +190,6 @@ public class ResourceManager implements AutoCloseable {
             TextureAtlas atlas = new TextureAtlas(textureData.width(), textureData.height(), file.isPixelated(), textureIndex);
             GpuBuffer stagingImageBuffer = ResourceUtils.createStagingImageBuffer(stack, textureData);
 
-            // Upload data from staging buffer to GPU memory
             atlas.recordUploadCommands(stack, commandBuffer, stagingImageBuffer);
 
             stagingBuffersToFree.add(stagingImageBuffer);
@@ -199,71 +198,108 @@ public class ResourceManager implements AutoCloseable {
         }
     }
 
-    // Tries to fit the font atlas into the smallest power of two size it can
-    private Map.Entry<BitmapFont, TextureAtlas> createBitmapFont(MemoryStack stack, VkCommandBuffer commandBuffer, TtfFile file, int textureIndex, List<GpuBuffer> stagingBuffersToFree) {
-        STBTTFontinfo fontInfo = STBTTFontinfo.malloc(stack);
-        ByteBuffer ttfFileData = ResourceUtils.loadRawFile(file.path());
+    private Map.Entry<BakedBitmapFont, TextureAtlas> createBakedBitmapFont(MemoryStack stack, VkCommandBuffer commandBuffer, TtfFile file, String resourceKey, int textureIndex, List<GpuBuffer> stagingBuffersToFree) {
+        try (TextureData dummy = new TextureData(MemoryUtil.memAlloc(4), 1, 1)) {
+            TextureAtlas dummyAtlas = new TextureAtlas(dummy.width(), dummy.height(), false, textureIndex);
+            GpuBuffer stagingImageBuffer = ResourceUtils.createStagingImageBuffer(stack, dummy);
 
-        if (!STBTruetype.stbtt_InitFont(fontInfo, ttfFileData)) {
-            throw new IllegalStateException("Unable to initialize font: " + file.path());
-        }
+            dummyAtlas.recordUploadCommands(stack, commandBuffer, stagingImageBuffer);
 
-        int charPixelHeight = file.charPixelHeight();
-        int numChars = file.numCharsToBake();
-        int grayscaleSide = 256;
-        int grayscaleTotal = grayscaleSide * grayscaleSide;
-        ByteBuffer grayscalePixels = null;
-        STBTTPackContext packContext = STBTTPackContext.malloc(stack);
-        STBTTPackedchar.Buffer charData = STBTTPackedchar.malloc(numChars);
-        boolean packed = false;
-
-        while (!packed) {
-            grayscalePixels = MemoryUtil.memAlloc(grayscaleTotal);
-
-            if (!STBTruetype.stbtt_PackBegin(packContext, grayscalePixels, grayscaleSide, grayscaleSide, 0, 1, MemoryUtil.NULL)) {
-                throw new IllegalStateException("Failed to pack font");
-            }
-
-            // Single continuous range
-            STBTTPackRange.Buffer ranges = STBTTPackRange.malloc(1, stack);
-            ranges.get(0)
-                    .font_size(charPixelHeight)
-                    .first_unicode_codepoint_in_range(file.firstCharToBake())
-                    .num_chars(numChars)
-                    .chardata_for_range(charData)
-                    .array_of_unicode_codepoints(null);
-
-            packed = STBTruetype.stbtt_PackFontRanges(packContext, ttfFileData, 0, ranges);
-
-            STBTruetype.stbtt_PackEnd(packContext);
-
-            if (!packed) {
-                grayscaleSide *= 2;
-                grayscaleTotal = grayscaleSide * grayscaleSide;
-                MemoryUtil.memFree(grayscalePixels);
-
-                if (grayscaleSide > 4096) {
-                    throw new IllegalStateException("Failed to pack font");
-                }
-            }
-        }
-
-        // Convert to RGBA
-        try (TextureData textureData = ResourceUtils.convertGrayscaleToRGBA(grayscalePixels, grayscaleSide, grayscaleTotal)) {
-            TextureAtlas fontAtlas = new TextureAtlas(textureData.width(), textureData.height(), false, textureIndex);
-            GpuBuffer stagingImageBuffer = ResourceUtils.createStagingImageBuffer(stack, textureData);
-
-            // Upload data from staging buffer to GPU memory
-            fontAtlas.recordUploadCommands(stack, commandBuffer, stagingImageBuffer);
-
-            BitmapFont bitmapFont = new BitmapFont(fontAtlas, charPixelHeight, charData, fontInfo, file);
-
-            MemoryUtil.memFree(grayscalePixels);
-            MemoryUtil.memFree(ttfFileData);
-            MemoryUtil.memFree(charData);
             stagingBuffersToFree.add(stagingImageBuffer);
 
-            return Map.entry(bitmapFont, fontAtlas);
+            STBTTFontinfo fontInfo = STBTTFontinfo.malloc();
+            ByteBuffer ttfFileData = ResourceUtils.loadRawFile(file.path());
+
+            if (!STBTruetype.stbtt_InitFont(fontInfo, ttfFileData)) {
+                throw new IllegalStateException("Unable to initialize font: " + file.path());
+            }
+
+            int minCodepoint = -1;
+            int maxCodepoint = -1;
+
+            for (int c = 0; c <= Character.MAX_CODE_POINT; ++c) {
+                if (c >= Character.MIN_SURROGATE && c <= Character.MAX_SURROGATE) {
+                    continue;
+                }
+
+                if (STBTruetype.stbtt_FindGlyphIndex(fontInfo, c) > 0) {
+                    if (minCodepoint == -1) {
+                        minCodepoint = c;
+                    }
+
+                    maxCodepoint = c;
+                }
+            }
+
+            BitmapFont bitmapFont = new BitmapFont(resourceKey, file.charPixelHeight(), minCodepoint, maxCodepoint);
+            BakedBitmapFont bakedBitmapFont = new BakedBitmapFont(bitmapFont, fontInfo, ttfFileData);
+
+            return Map.entry(bakedBitmapFont, dummyAtlas);
+        }
+    }
+
+    public void addNewCharToBake(String fontResourceKey, int c) {
+        BakedBitmapFont bakedBitmapFont = this.bitmapFontMap.get(fontResourceKey);
+        bakedBitmapFont.putNewChar(c);
+    }
+
+    public void bakeNewChars(String fontResourceKey) {
+        BakedBitmapFont bakedBitmapFont = this.bitmapFontMap.get(fontResourceKey);
+
+        try (MemoryStack stack = MemoryStack.stackPush();
+             GrayscaleAtlasPackResult grayscale = bakedBitmapFont.packGrayscaleAtlas(stack);
+             TextureData rgbaTextureData = ResourceUtils.convertGrayscaleToRGBA(grayscale.pixels(), grayscale.side(), grayscale.total());
+             CommandPool commandPool = new CommandPool(stack, Mocha2D.RENDER_CONTEXT.getGraphicsQueueIndex(), VK14.VK_COMMAND_POOL_CREATE_TRANSIENT_BIT);
+             GpuBuffer stagingImageBuffer = ResourceUtils.createStagingImageBuffer(stack, rgbaTextureData);
+             TextureAtlas oldAtlas = this.atlasMap.get(fontResourceKey + "_atlas")
+        ) {
+            int imageIndex = oldAtlas.getImageIndex();
+            long imagesUploadedFence = SyncUtils.createFence(stack, false);
+            TextureAtlas newAtlas = new TextureAtlas(rgbaTextureData.width(), rgbaTextureData.height(), false, imageIndex);
+            VkCommandBuffer commandBuffer = commandPool.allocateCommandBuffer(stack);
+
+            VkCommandBufferBeginInfo commandBufferBeginInfo = VkCommandBufferBeginInfo.calloc(stack)
+                    .sType$Default()
+                    .flags(VK14.VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT);
+
+            VK14.vkBeginCommandBuffer(commandBuffer, commandBufferBeginInfo);
+
+            newAtlas.recordUploadCommands(stack, commandBuffer, stagingImageBuffer);
+
+            VK14.vkEndCommandBuffer(commandBuffer);
+
+            VkCommandBufferSubmitInfo.Buffer commandBufferSubmitInfo = VkCommandBufferSubmitInfo.calloc(1, stack);
+            commandBufferSubmitInfo.get(0)
+                    .sType$Default()
+                    .commandBuffer(commandBuffer);
+            VkSubmitInfo2.Buffer submitInfo = VkSubmitInfo2.calloc(1, stack);
+            submitInfo.get(0)
+                    .sType$Default()
+                    .pCommandBufferInfos(commandBufferSubmitInfo);
+
+            VK14.vkQueueSubmit2(Mocha2D.RENDER_CONTEXT.getGraphicsQueue(), submitInfo, imagesUploadedFence);
+            VK14.vkWaitForFences(Mocha2D.RENDER_CONTEXT.getLogicalDevice(), imagesUploadedFence, true, Long.MAX_VALUE);
+
+            VK14.vkDestroyFence(Mocha2D.RENDER_CONTEXT.getLogicalDevice(), imagesUploadedFence, null);
+
+            VkDescriptorImageInfo.Buffer descriptorImagesInfo = VkDescriptorImageInfo.malloc(1, stack);
+            descriptorImagesInfo.get(0)
+                    .set(this.linearSampler, newAtlas.getImageView(), VK14.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+
+            VkWriteDescriptorSet.Buffer writeDescriptorSet = VkWriteDescriptorSet.calloc(1);
+            writeDescriptorSet.get(0)
+                    .sType$Default()
+                    .dstSet(this.descriptorSet)
+                    .dstBinding(0)
+                    .dstArrayElement(imageIndex)
+                    .descriptorCount(1)
+                    .descriptorType(VK14.VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER)
+                    .pImageInfo(descriptorImagesInfo);
+
+            VK14.vkUpdateDescriptorSets(Mocha2D.RENDER_CONTEXT.getLogicalDevice(), writeDescriptorSet, null);
+
+            this.atlasMap.put(fontResourceKey + "_atlas", newAtlas);
+            bakedBitmapFont.loadTextureRegionsAndGlyphData(newAtlas, grayscale.charData());
         }
     }
 
@@ -276,7 +312,7 @@ public class ResourceManager implements AutoCloseable {
     }
 
     public BitmapFont getBitmapFont(String resourceKey) {
-        return this.bitmapFontMap.get(resourceKey);
+        return this.bitmapFontMap.get(resourceKey).getBitmapFont();
     }
 
     public long getDescriptorSetLayout() {
@@ -290,6 +326,7 @@ public class ResourceManager implements AutoCloseable {
     @Override
     public void close() {
         this.atlasMap.values().forEach(TextureAtlas::close);
+        this.bitmapFontMap.values().forEach(BakedBitmapFont::close);
         VK14.vkDestroyDescriptorPool(Mocha2D.RENDER_CONTEXT.getLogicalDevice(), this.descriptorPool, null);
         VK14.vkDestroyDescriptorSetLayout(Mocha2D.RENDER_CONTEXT.getLogicalDevice(), this.descriptorSetLayout, null);
         VK14.vkDestroySampler(Mocha2D.RENDER_CONTEXT.getLogicalDevice(), this.linearSampler, null);

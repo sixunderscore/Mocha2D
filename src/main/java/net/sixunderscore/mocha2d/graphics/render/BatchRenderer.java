@@ -29,6 +29,8 @@ public class BatchRenderer implements AutoCloseable {
     private final IntBuffer imageIndexBuffer;
     private final VkClearColorValue clearColor;
 
+    private final ResourceManager resourceManager;
+
     public BatchRenderer(ResourceManager resourceManager, SwapChain swapChain) {
         this.framesInFlight = swapChain.getImageCount();
         this.frameInFlightIndex = 0;
@@ -50,6 +52,8 @@ public class BatchRenderer implements AutoCloseable {
 
         this.imageIndexBuffer = MemoryUtil.memAllocInt(1);
         this.clearColor = VkClearColorValue.calloc();
+
+        this.resourceManager = resourceManager;
     }
 
     public int addRotationTransform(float rotationRadians, float originX, float originY) {
@@ -118,12 +122,14 @@ public class BatchRenderer implements AutoCloseable {
         float cursorY = y;
         int strLength = text.length();
         int charPixelHeight = bitmapFont.getCharPixelHeight();
+        boolean foundUnbakedChar = false;
+        int c;
 
-        for (int i = 0; i < strLength;) {
-            int c = text.codePointAt(i);
+        for (int i = 0; i < strLength; i += Character.charCount(c)) {
+            c = text.codePointAt(i);
 
             switch (c) {
-                case ' ' -> cursorX += (charPixelHeight * charScale) / 2.5f;
+                case ' ', '　' -> cursorX += (charPixelHeight * charScale) / 2.5f;
                 case '\t' -> cursorX += (charPixelHeight * charScale) * 1.5f;
                 case '\n' -> {
                     cursorX = x;
@@ -131,6 +137,13 @@ public class BatchRenderer implements AutoCloseable {
                 }
                 default -> {
                     GlyphData glyphData = bitmapFont.getGlyphData(c);
+
+                    if (glyphData == null) {
+                        this.resourceManager.addNewCharToBake(bitmapFont.getResourceKey(), c);
+                        foundUnbakedChar = true;
+                        continue;
+                    }
+
                     TextureRegion texture = glyphData.textureRegion();
 
                     float width = texture.width() * charScale;
@@ -145,8 +158,10 @@ public class BatchRenderer implements AutoCloseable {
                     cursorX += glyphData.advance() * charScale;
                 }
             }
+        }
 
-            i += Character.charCount(c);
+        if (foundUnbakedChar) {
+            this.resourceManager.bakeNewChars(bitmapFont.getResourceKey());
         }
     }
 
