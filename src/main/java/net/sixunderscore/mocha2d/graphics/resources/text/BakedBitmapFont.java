@@ -14,7 +14,7 @@ import java.util.Set;
 public class BakedBitmapFont implements AutoCloseable {
     private final BitmapFont bitmapFont;
     private final BakedCodepointsBuff bakedCodepointsBuff;
-    private final Set<Integer> bakedCodepoints;
+    private final Set<Integer> codepointsToBake;
     private final STBTTFontinfo fontInfo;
     private final ByteBuffer ttfFileData;
     private int grayscaleAtlasSide;
@@ -22,7 +22,7 @@ public class BakedBitmapFont implements AutoCloseable {
     public BakedBitmapFont(BitmapFont bitmapFont, STBTTFontinfo fontInfo, ByteBuffer ttfFileData) {
         this.bitmapFont = bitmapFont;
         this.bakedCodepointsBuff = new BakedCodepointsBuff();
-        this.bakedCodepoints = new HashSet<>(256);
+        this.codepointsToBake = new HashSet<>();
         this.fontInfo = fontInfo;
         this.ttfFileData = ttfFileData;
         this.grayscaleAtlasSide = 256;
@@ -69,20 +69,19 @@ public class BakedBitmapFont implements AutoCloseable {
         }
 
         this.grayscaleAtlasSide = grayscaleSide;
+        this.codepointsToBake.clear();
         return new GrayscaleAtlasPackResult(grayscalePixels, charData, grayscaleSide, grayscaleTotal);
     }
 
-    public void loadTextureRegionsAndGlyphData(TextureAtlas fontAtlas, STBTTPackedchar.Buffer charsData) {
-        try (MemoryStack stack = MemoryStack.stackPush()) {
-            float fontScale = STBTruetype.stbtt_ScaleForPixelHeight(this.fontInfo, this.bitmapFont.getCharPixelHeight());
+    public void loadTextureRegionsAndGlyphData(MemoryStack stack, TextureAtlas fontAtlas, STBTTPackedchar.Buffer charsData) {
+        float fontScale = STBTruetype.stbtt_ScaleForPixelHeight(this.fontInfo, this.bitmapFont.getCharPixelHeight());
 
-            for (int i = 0; i < this.bakedCodepointsBuff.numCodepoints(); ++i) {
-                STBTTPackedchar charData = charsData.get(i);
-                TextureRegion charTextureRegion = fontAtlas.getRegion(charData.x0(), charData.x1(), charData.y0(), charData.y1());
-                int codepoint = this.bakedCodepointsBuff.get(i);
+        for (int i = 0; i < this.bakedCodepointsBuff.numCodepoints(); ++i) {
+            STBTTPackedchar charData = charsData.get(i);
+            TextureRegion charTextureRegion = fontAtlas.getRegion(charData.x0(), charData.x1(), charData.y0(), charData.y1());
+            int codepoint = this.bakedCodepointsBuff.get(i);
 
-                this.bitmapFont.putGlyphData(codepoint, new GlyphData(charTextureRegion, this.getCharDescent(stack, this.fontInfo, codepoint, fontScale), charData.xadvance()));
-            }
+            this.bitmapFont.putGlyphData(codepoint, new GlyphData(charTextureRegion, this.getCharDescent(stack, this.fontInfo, codepoint, fontScale), charData.xadvance()));
         }
     }
 
@@ -102,9 +101,8 @@ public class BakedBitmapFont implements AutoCloseable {
     }
 
     public void putNewChar(int c) {
-        if (!this.bakedCodepoints.contains(c)) {
+        if (this.codepointsToBake.add(c)) {
             this.bakedCodepointsBuff.put(c);
-            this.bakedCodepoints.add(c);
         }
     }
 

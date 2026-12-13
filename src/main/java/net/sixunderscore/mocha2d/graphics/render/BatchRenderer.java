@@ -122,7 +122,7 @@ public class BatchRenderer implements AutoCloseable {
         float cursorY = y;
         int strLength = text.length();
         int charPixelHeight = bitmapFont.getCharPixelHeight();
-        boolean foundUnbakedChar = false;
+        boolean foundUnbakedChars = false;
         int c;
 
         for (int i = 0; i < strLength; i += Character.charCount(c)) {
@@ -140,7 +140,7 @@ public class BatchRenderer implements AutoCloseable {
 
                     if (glyphData == null) {
                         this.resourceManager.addNewCharToBake(bitmapFont.getResourceKey(), c);
-                        foundUnbakedChar = true;
+                        foundUnbakedChars = true;
                         continue;
                     }
 
@@ -160,7 +160,7 @@ public class BatchRenderer implements AutoCloseable {
             }
         }
 
-        if (foundUnbakedChar) {
+        if (foundUnbakedChars) {
             this.resourceManager.bakeNewChars(bitmapFont.getResourceKey());
         }
     }

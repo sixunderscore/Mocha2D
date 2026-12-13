@@ -299,7 +299,7 @@ public class ResourceManager implements AutoCloseable {
             VK14.vkUpdateDescriptorSets(Mocha2D.RENDER_CONTEXT.getLogicalDevice(), writeDescriptorSet, null);
 
             this.atlasMap.put(fontResourceKey + "_atlas", newAtlas);
-            bakedBitmapFont.loadTextureRegionsAndGlyphData(newAtlas, grayscale.charData());
+            bakedBitmapFont.loadTextureRegionsAndGlyphData(stack, newAtlas, grayscale.charData());
         }
     }
 
