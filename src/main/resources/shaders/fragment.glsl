@@ -20,11 +20,8 @@ layout(push_constant) uniform PushConstants {
 layout(location = 0) out vec4 outColor;
 
 void main() {
-    vec4 texColor = texture(textures[nonuniformEXT(textureIndex)], uvCoords);
+    vec4 texColor  = texture(textures[nonuniformEXT(textureIndex)], uvCoords);
     vec4 tintColor = pushConstants.tints.buff[tintIndex];
 
-    vec3 tinted = texColor.rgb * tintColor.rgb;
-    vec3 final = mix(texColor.rgb, tinted, tintColor.a);
-
-    outColor = vec4(final, texColor.a);
+    outColor = vec4(texColor.rgb * mix(vec3(1.0), tintColor.rgb, tintColor.a), texColor.a);
 }
