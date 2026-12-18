@@ -4,7 +4,7 @@
 
 struct TransformData {
     mat2 transform;
-    vec2 origin;
+    vec2 translation;
 };
 
 layout(buffer_reference, scalar) buffer Transforms {
@@ -33,8 +33,7 @@ void main() {
 
     TransformData data = pushConstants.transforms.buff[transformIndex];
 
-    vec2 transformed = data.transform * (vertexPos - data.origin);
-    vec2 finalPos = transformed + data.origin;
+    vec2 transformed = data.transform * vertexPos + data.translation;
 
-    gl_Position = pushConstants.viewProjection * vec4(finalPos, 0.0, 1.0);
+    gl_Position = pushConstants.viewProjection * vec4(transformed, 0.0, 1.0);
 }

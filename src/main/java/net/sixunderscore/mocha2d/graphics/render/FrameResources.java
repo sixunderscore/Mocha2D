@@ -86,7 +86,7 @@ public class FrameResources implements AutoCloseable {
         this.tintBufferAddress = VK14.vkGetBufferDeviceAddress(Mocha2D.RENDER_CONTEXT.getLogicalDevice(), bufferDeviceAddressInfo);
     }
 
-    public int writeTransformToBuffer(float m00, float m10, float m01, float m11, float originX, float originY) {
+    public int writeTransformToBuffer(float m00, float m10, float m01, float m11, float translationX, float translationY) {
         if (++this.writtenTransforms > this.maxQuads) {
             throw new RuntimeException("Cant add more than: " + this.maxQuads + " transforms per frame");
         }
@@ -97,8 +97,8 @@ public class FrameResources implements AutoCloseable {
         MemoryUtil.memPutFloat(ptr, m10); ptr += Float.BYTES;
         MemoryUtil.memPutFloat(ptr, m01); ptr += Float.BYTES;
         MemoryUtil.memPutFloat(ptr, m11); ptr += Float.BYTES;
-        MemoryUtil.memPutFloat(ptr, originX); ptr += Float.BYTES;
-        MemoryUtil.memPutFloat(ptr, originY);
+        MemoryUtil.memPutFloat(ptr, translationX); ptr += Float.BYTES;
+        MemoryUtil.memPutFloat(ptr, translationY);
 
         this.transformWriteOffset += (6 * Float.BYTES);
 

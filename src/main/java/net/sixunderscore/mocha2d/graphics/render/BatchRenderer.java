@@ -61,12 +61,18 @@ public class BatchRenderer implements AutoCloseable {
         float sin = MathUtils.lookupSin(rotationRadians);
         float cos = MathUtils.lookupCos(rotationRadians);
 
-        return frameResources.writeTransformToBuffer(cos, sin, -sin, cos, originX, originY);
+        float tx = originX - (cos * originX - sin * originY);
+        float ty = originY - (sin * originX + cos * originY);
+
+        return frameResources.writeTransformToBuffer(cos, sin, -sin, cos, tx, ty);
     }
 
     public int addScalingTransform(float scaleX, float scaleY, float originX, float originY) {
         FrameResources frameResources = this.frameResources[this.frameInFlightIndex];
-        return frameResources.writeTransformToBuffer(scaleX, 0, 0, scaleY, originX, originY);
+        float tx = originX - (scaleX * originX);
+        float ty = originY - (scaleY * originY);
+
+        return frameResources.writeTransformToBuffer(scaleX, 0, 0, scaleY, tx, ty);
     }
 
     public int addScalingRotationTransform(float scaleX, float scaleY, float rotationRadians, float originX, float originY) {
@@ -79,12 +85,18 @@ public class BatchRenderer implements AutoCloseable {
         float m01 = -sin * scaleY;
         float m11 = cos * scaleY;
 
-        return frameResources.writeTransformToBuffer(m00, m10, m01, m11, originX, originY);
+        float tx = originX - (m00 * originX + m01 * originY);
+        float ty = originY - (m10 * originX + m11 * originY);
+
+        return frameResources.writeTransformToBuffer(m00, m10, m01, m11, tx, ty);
     }
 
-    public int addArbitraryTransform(float m00, float m10, float m01, float m11, float originX, float originY) {
+    public int addTransform(float m00, float m10, float m01, float m11, float originX, float originY) {
         FrameResources frameResources = this.frameResources[this.frameInFlightIndex];
-        return frameResources.writeTransformToBuffer(m00, m10, m01, m11, originX, originY);
+        float tx = originX - (m00 * originX + m01 * originY);
+        float ty = originY - (m10 * originX + m11 * originY);
+
+        return frameResources.writeTransformToBuffer(m00, m10, m01, m11, tx, ty);
     }
 
     public int addTint(byte r, byte g, byte b, float a) {
