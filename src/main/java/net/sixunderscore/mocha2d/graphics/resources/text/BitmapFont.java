@@ -3,11 +3,13 @@ package net.sixunderscore.mocha2d.graphics.resources.text;
 public class BitmapFont {
     private final String resourceKey;
     private final GlyphData[] glyphDataArr;
+    private final int atlasImageIndex;
     private final int charPixelHeight;
     private final int firstChar;
 
-    public BitmapFont(String resourceKey, int charPixelHeight, int firstChar, int lastChar) {
+    public BitmapFont(String resourceKey, int atlasImageIndex, int charPixelHeight, int firstChar, int lastChar) {
         this.resourceKey = resourceKey;
+        this.atlasImageIndex = atlasImageIndex;
         this.glyphDataArr = new GlyphData[lastChar - firstChar + 1];
         this.charPixelHeight = charPixelHeight;
         this.firstChar = firstChar;
@@ -15,6 +17,10 @@ public class BitmapFont {
 
     public GlyphData getGlyphData(int c) {
         return this.glyphDataArr[c - this.firstChar];
+    }
+
+    public int getAtlasImageIndex() {
+        return this.atlasImageIndex;
     }
 
     public int getCharPixelHeight() {

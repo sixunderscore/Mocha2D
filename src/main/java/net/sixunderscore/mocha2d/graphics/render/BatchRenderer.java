@@ -117,7 +117,12 @@ public class BatchRenderer implements AutoCloseable {
         float endX = x + width;
         float endY = y + height;
 
-        frameResources.writeQuadToBuffers(texture, x, y, endX, y, x, endY, endX, endY, transformIndex, tintIndex);
+        frameResources.writeQuadToBuffers(
+                texture.imageIndex(),
+                texture.topLeftU(), texture.topLeftV(), texture.topRightU(), texture.topRightV(), texture.bottomLeftU(), texture.bottomLeftV(), texture.bottomRightU(), texture.bottomRightV(),
+                x, y, endX, y, x, endY, endX, endY,
+                transformIndex, tintIndex
+        );
     }
 
     public void addText(BitmapFont bitmapFont, String text, float x, float y, float charScale) {
@@ -165,7 +170,12 @@ public class BatchRenderer implements AutoCloseable {
                     float charY = cursorY + glyphData.descent() * charScale;
                     float endCharY = charY + height;
 
-                    frameResources.writeQuadToBuffers(texture, charX, charY, endCharX, charY, charX, endCharY, endCharX, endCharY, transformIndex, tintIndex);
+                    frameResources.writeQuadToBuffers(
+                            texture.imageIndex(),
+                            texture.topLeftU(), texture.topLeftV(), texture.topRightU(), texture.topRightV(), texture.bottomLeftU(), texture.bottomLeftV(), texture.bottomRightU(), texture.bottomRightV(),
+                            charX, charY, endCharX, charY, charX, endCharY, endCharX, endCharY,
+                            transformIndex, tintIndex
+                    );
 
                     cursorX += glyphData.advance() * charScale;
                 }
@@ -177,31 +187,42 @@ public class BatchRenderer implements AutoCloseable {
         }
     }
 
-    public void addArbitraryQuad(TextureRegion texture,
-                                float bottomLeftX, float bottomLeftY,
-                                float bottomRightX, float bottomRightY,
-                                float topLeftX, float topLeftY,
-                                float topRightX, float topRightY) {
+    public void addArbitraryQuad(
+            TextureRegion texture,
+            float bottomLeftX, float bottomLeftY,
+            float bottomRightX, float bottomRightY,
+            float topLeftX, float topLeftY,
+            float topRightX, float topRightY
+    ) {
         this.addArbitraryQuad(texture, bottomLeftX, bottomLeftY, bottomRightX, bottomRightY, topLeftX, topLeftY, topRightX, topRightY, NO_TRANSFORM, NO_TINT);
     }
 
-    public void addArbitraryQuad(TextureRegion texture,
-                                 float bottomLeftX, float bottomLeftY,
-                                 float bottomRightX, float bottomRightY,
-                                 float topLeftX, float topLeftY,
-                                 float topRightX, float topRightY,
-                                 int transformIndex) {
+    public void addArbitraryQuad(
+            TextureRegion texture,
+            float bottomLeftX, float bottomLeftY,
+            float bottomRightX, float bottomRightY,
+            float topLeftX, float topLeftY,
+            float topRightX, float topRightY,
+            int transformIndex
+    ) {
         this.addArbitraryQuad(texture, bottomLeftX, bottomLeftY, bottomRightX, bottomRightY, topLeftX, topLeftY, topRightX, topRightY, transformIndex, NO_TINT);
     }
 
-    public void addArbitraryQuad(TextureRegion texture,
-                                 float bottomLeftX, float bottomLeftY,
-                                 float bottomRightX, float bottomRightY,
-                                 float topLeftX, float topLeftY,
-                                 float topRightX, float topRightY,
-                                 int transformIndex, int tintIndex) {
+    public void addArbitraryQuad(
+            TextureRegion texture,
+            float bottomLeftX, float bottomLeftY,
+            float bottomRightX, float bottomRightY,
+            float topLeftX, float topLeftY,
+            float topRightX, float topRightY,
+            int transformIndex, int tintIndex
+    ) {
         FrameResources frameResources = this.frameResources[this.frameInFlightIndex];
-        frameResources.writeQuadToBuffers(texture, bottomLeftX, bottomLeftY, bottomRightX, bottomRightY, topLeftX, topLeftY, topRightX, topRightY, transformIndex, tintIndex);
+        frameResources.writeQuadToBuffers(
+                texture.imageIndex(),
+                texture.topLeftU(), texture.topLeftV(), texture.topRightU(), texture.topRightV(), texture.bottomLeftU(), texture.bottomLeftV(), texture.bottomRightU(), texture.bottomRightV(),
+                bottomLeftX, bottomLeftY, bottomRightX, bottomRightY, topLeftX, topLeftY, topRightX, topRightY,
+                transformIndex, tintIndex
+        );
     }
 
     public void draw(OrthographicCamera camera, SwapChain swapChain, ResourceManager resourceManager, ViewportScissor viewportScissor) {

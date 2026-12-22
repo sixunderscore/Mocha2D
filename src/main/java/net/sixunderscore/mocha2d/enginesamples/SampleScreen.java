@@ -53,5 +53,6 @@ public class SampleScreen implements Screen {
 
         batch.addSprite(this.sampleTexture, Mocha2D.WINDOW.getWidth() / 2f - 150, Mocha2D.WINDOW.getHeight() / 2f - 150, 300, 300, transformIndex);
         batch.addText(this.bitmapFont, "FPS: " + Mocha2D.WINDOW.getFpsCount(), 10, Mocha2D.WINDOW.getHeight() - 50, 1.1f, BatchRenderer.NO_TRANSFORM, tintIndex);
+
     }
 }

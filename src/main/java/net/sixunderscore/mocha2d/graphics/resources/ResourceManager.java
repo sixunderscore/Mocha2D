@@ -231,7 +231,7 @@ public class ResourceManager implements AutoCloseable {
                 }
             }
 
-            BitmapFont bitmapFont = new BitmapFont(resourceKey, file.charPixelHeight(), minCodepoint, maxCodepoint);
+            BitmapFont bitmapFont = new BitmapFont(resourceKey, textureIndex, file.charPixelHeight(), minCodepoint, maxCodepoint);
             BakedBitmapFont bakedBitmapFont = new BakedBitmapFont(bitmapFont, fontInfo, ttfFileData);
 
             return Map.entry(bakedBitmapFont, dummyAtlas);

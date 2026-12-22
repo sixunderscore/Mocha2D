@@ -3,7 +3,6 @@ package net.sixunderscore.mocha2d.graphics.render;
 import net.sixunderscore.mocha2d.Mocha2D;
 import net.sixunderscore.mocha2d.graphics.util.OrthographicCamera;
 import net.sixunderscore.mocha2d.graphics.resources.ResourceManager;
-import net.sixunderscore.mocha2d.graphics.resources.textures.TextureRegion;
 import net.sixunderscore.mocha2d.util.MiscUtils;
 import net.sixunderscore.mocha2d.graphics.util.*;
 import org.lwjgl.system.MemoryStack;
@@ -21,23 +20,23 @@ public class FrameResources implements AutoCloseable {
     private int writtenTints;
 
     private final GpuBuffer indexBuffer;
-    private final long mappedIndexBuffer;
-    private int indexWriteOffset;
+    private final long baseIndexPtr;
+    private long indexPtr;
     private int indexOffset;
 
     private final GpuBuffer vertexBuffer;
-    private final long mappedVertexBuffer;
-    private int vertexWriteOffset;
+    private final long baseVertexPtr;
+    private long vertexPtr;
 
     private final GpuBuffer transformBuffer;
-    private final long mappedTransformBuffer;
-    private int transformWriteOffset;
+    private final long baseTransformPtr;
+    private long transformPtr;
     private int transformIndex;
     private final long transformBufferAddress;
 
     private final GpuBuffer tintBuffer;
-    private final long mappedTintBuffer;
-    private int tintWriteOffset;
+    private final long baseTintPtr;
+    private long tintPtr;
     private int tintIndex;
     private final long tintBufferAddress;
 
@@ -59,14 +58,17 @@ public class FrameResources implements AutoCloseable {
         this.commandBuffer = this.commandPool.allocateCommandBuffer(stack);
 
         this.indexBuffer = new GpuBuffer(stack, indexBufferSizeBytes, VK14.VK_BUFFER_USAGE_INDEX_BUFFER_BIT, Vma.VMA_MEMORY_USAGE_CPU_TO_GPU);
-        this.mappedIndexBuffer = this.indexBuffer.map(stack);
+        this.baseIndexPtr = this.indexBuffer.map(stack);
+        this.indexPtr = this.baseIndexPtr;
         this.indexOffset = 0;
 
         this.vertexBuffer = new GpuBuffer(stack, vertexBufferSizeBytes, VK14.VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, Vma.VMA_MEMORY_USAGE_CPU_TO_GPU);
-        this.mappedVertexBuffer = this.vertexBuffer.map(stack);
+        this.baseVertexPtr = this.vertexBuffer.map(stack);
+        this.vertexPtr = this.baseVertexPtr;
 
         this.transformBuffer = new GpuBuffer(stack, transformBufferSizeBytes, VK14.VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, Vma.VMA_MEMORY_USAGE_CPU_TO_GPU);
-        this.mappedTransformBuffer = this.transformBuffer.map(stack);
+        this.baseTransformPtr = this.transformBuffer.map(stack);
+        this.transformPtr = this.baseTransformPtr;
         this.transformIndex = 0;
 
         this.writeTransformToBuffer(1f, 0, 0, 1f, 0, 0);
@@ -77,7 +79,8 @@ public class FrameResources implements AutoCloseable {
         this.transformBufferAddress = VK14.vkGetBufferDeviceAddress(Mocha2D.RENDER_CONTEXT.getLogicalDevice(), bufferDeviceAddressInfo);
 
         this.tintBuffer = new GpuBuffer(stack, tintBufferSizeBytes, VK14.VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, Vma.VMA_MEMORY_USAGE_CPU_TO_GPU);
-        this.mappedTintBuffer = this.tintBuffer.map(stack);
+        this.baseTintPtr = this.tintBuffer.map(stack);
+        this.tintPtr = this.baseTintPtr;
         this.tintIndex = 0;
 
         this.writeTintToBuffer((byte) 255, (byte) 255, (byte) 255, 0);
@@ -91,16 +94,12 @@ public class FrameResources implements AutoCloseable {
             throw new RuntimeException("Cant add more than: " + this.maxQuads + " transforms per frame");
         }
 
-        long ptr = this.mappedTransformBuffer + this.transformWriteOffset;
-
-        MemoryUtil.memPutFloat(ptr, m00); ptr += Float.BYTES;
-        MemoryUtil.memPutFloat(ptr, m10); ptr += Float.BYTES;
-        MemoryUtil.memPutFloat(ptr, m01); ptr += Float.BYTES;
-        MemoryUtil.memPutFloat(ptr, m11); ptr += Float.BYTES;
-        MemoryUtil.memPutFloat(ptr, translationX); ptr += Float.BYTES;
-        MemoryUtil.memPutFloat(ptr, translationY);
-
-        this.transformWriteOffset += (6 * Float.BYTES);
+        MemoryUtil.memPutFloat(this.transformPtr, m00); this.transformPtr += Float.BYTES;
+        MemoryUtil.memPutFloat(this.transformPtr, m10); this.transformPtr += Float.BYTES;
+        MemoryUtil.memPutFloat(this.transformPtr, m01); this.transformPtr += Float.BYTES;
+        MemoryUtil.memPutFloat(this.transformPtr, m11); this.transformPtr += Float.BYTES;
+        MemoryUtil.memPutFloat(this.transformPtr, translationX); this.transformPtr += Float.BYTES;
+        MemoryUtil.memPutFloat(this.transformPtr, translationY); this.transformPtr += Float.BYTES;
 
         return this.transformIndex++;
     }
@@ -110,76 +109,71 @@ public class FrameResources implements AutoCloseable {
             throw new RuntimeException("Cant add more than: " + this.maxQuads + " tints per frame");
         }
 
-        long ptr = this.mappedTintBuffer + this.tintWriteOffset;
-
-        MemoryUtil.memPutFloat(ptr, MiscUtils.srgbToLinearColor(r)); ptr += Float.BYTES;
-        MemoryUtil.memPutFloat(ptr, MiscUtils.srgbToLinearColor(g)); ptr += Float.BYTES;
-        MemoryUtil.memPutFloat(ptr, MiscUtils.srgbToLinearColor(b)); ptr += Float.BYTES;
-        MemoryUtil.memPutFloat(ptr, a);
-
-        this.tintWriteOffset += (4 * Float.BYTES);
+        MemoryUtil.memPutFloat(this.tintPtr, MiscUtils.srgbToLinearColor(r)); this.tintPtr += Float.BYTES;
+        MemoryUtil.memPutFloat(this.tintPtr, MiscUtils.srgbToLinearColor(g)); this.tintPtr += Float.BYTES;
+        MemoryUtil.memPutFloat(this.tintPtr, MiscUtils.srgbToLinearColor(b)); this.tintPtr += Float.BYTES;
+        MemoryUtil.memPutFloat(this.tintPtr, a); this.tintPtr += Float.BYTES;
 
         return this.tintIndex++;
     }
 
-    public void writeQuadToBuffers(TextureRegion texture, float bottomLeftX, float bottomLeftY, float bottomRightX, float bottomRightY, float topLeftX, float topLeftY, float topRightX, float topRightY, int transformIndex, int tintIndex) {
+    public void writeQuadToBuffers(
+            int imageIndex,
+            float topLeftU, float topLeftV, float topRightU, float topRightV, float bottomLeftU, float bottomLeftV, float bottomRightU, float bottomRightV,
+            float bottomLeftX, float bottomLeftY, float bottomRightX, float bottomRightY, float topLeftX, float topLeftY, float topRightX, float topRightY,
+            int transformIndex, int tintIndex
+    ) {
         if (++this.writtenQuads > this.maxQuads) {
             throw new RuntimeException("Cant add more than: " + this.maxQuads + " quads per frame");
         }
 
         // ---- Writing index data for quad ----
-        long indexPtr = this.mappedIndexBuffer + this.indexWriteOffset;
         short currentBase = (short) this.indexOffset;
 
-        MemoryUtil.memPutShort(indexPtr, currentBase); indexPtr += Short.BYTES;
-        MemoryUtil.memPutShort(indexPtr, (short) (currentBase + 1)); indexPtr += Short.BYTES;
-        MemoryUtil.memPutShort(indexPtr, (short) (currentBase + 2)); indexPtr += Short.BYTES;
-        MemoryUtil.memPutShort(indexPtr, (short) (currentBase + 1)); indexPtr += Short.BYTES;
-        MemoryUtil.memPutShort(indexPtr, (short) (currentBase + 3)); indexPtr += Short.BYTES;
-        MemoryUtil.memPutShort(indexPtr, (short) (currentBase + 2));
+        MemoryUtil.memPutShort(this.indexPtr, currentBase); this.indexPtr += Short.BYTES;
+        MemoryUtil.memPutShort(this.indexPtr, (short) (currentBase + 1)); this.indexPtr += Short.BYTES;
+        MemoryUtil.memPutShort(this.indexPtr, (short) (currentBase + 2)); this.indexPtr += Short.BYTES;
+        MemoryUtil.memPutShort(this.indexPtr, (short) (currentBase + 1)); this.indexPtr += Short.BYTES;
+        MemoryUtil.memPutShort(this.indexPtr, (short) (currentBase + 3)); this.indexPtr += Short.BYTES;
+        MemoryUtil.memPutShort(this.indexPtr, (short) (currentBase + 2)); this.indexPtr += Short.BYTES;
 
-        this.indexWriteOffset += (6 * Short.BYTES);
         this.indexOffset += 4;
 
         // ---- Writing vertex data for quad ----
-        long vertexPtr = this.mappedVertexBuffer + this.vertexWriteOffset;
-        int texIdx = texture.imageIndex();
         int transformIdx = Math.clamp(transformIndex, 0, this.transformIndex - 1);
         int tintIdx = Math.clamp(tintIndex, 0, this.tintIndex - 1);
 
-        MemoryUtil.memPutFloat(vertexPtr, bottomLeftX); vertexPtr += Float.BYTES;
-        MemoryUtil.memPutFloat(vertexPtr, bottomLeftY); vertexPtr += Float.BYTES;
-        MemoryUtil.memPutFloat(vertexPtr, texture.topLeftU()); vertexPtr += Float.BYTES;
-        MemoryUtil.memPutFloat(vertexPtr, texture.topLeftV()); vertexPtr += Float.BYTES;
-        MemoryUtil.memPutInt(vertexPtr, texIdx); vertexPtr += Integer.BYTES;
-        MemoryUtil.memPutInt(vertexPtr, transformIdx); vertexPtr += Integer.BYTES;
-        MemoryUtil.memPutInt(vertexPtr, tintIdx); vertexPtr += Integer.BYTES;
+        MemoryUtil.memPutFloat(this.vertexPtr, bottomLeftX); this.vertexPtr += Float.BYTES;
+        MemoryUtil.memPutFloat(this.vertexPtr, bottomLeftY); this.vertexPtr += Float.BYTES;
+        MemoryUtil.memPutFloat(this.vertexPtr, topLeftU); this.vertexPtr += Float.BYTES;
+        MemoryUtil.memPutFloat(this.vertexPtr, topLeftV); this.vertexPtr += Float.BYTES;
+        MemoryUtil.memPutInt(this.vertexPtr, imageIndex); this.vertexPtr += Integer.BYTES;
+        MemoryUtil.memPutInt(this.vertexPtr, transformIdx); this.vertexPtr += Integer.BYTES;
+        MemoryUtil.memPutInt(this.vertexPtr, tintIdx); this.vertexPtr += Integer.BYTES;
 
-        MemoryUtil.memPutFloat(vertexPtr, bottomRightX); vertexPtr += Float.BYTES;
-        MemoryUtil.memPutFloat(vertexPtr, bottomRightY); vertexPtr += Float.BYTES;
-        MemoryUtil.memPutFloat(vertexPtr, texture.topRightU()); vertexPtr += Float.BYTES;
-        MemoryUtil.memPutFloat(vertexPtr, texture.topRightV()); vertexPtr += Float.BYTES;
-        MemoryUtil.memPutInt(vertexPtr, texIdx); vertexPtr += Integer.BYTES;
-        MemoryUtil.memPutInt(vertexPtr, transformIdx); vertexPtr += Integer.BYTES;
-        MemoryUtil.memPutInt(vertexPtr, tintIdx); vertexPtr += Integer.BYTES;
+        MemoryUtil.memPutFloat(this.vertexPtr, bottomRightX); this.vertexPtr += Float.BYTES;
+        MemoryUtil.memPutFloat(this.vertexPtr, bottomRightY); this.vertexPtr += Float.BYTES;
+        MemoryUtil.memPutFloat(this.vertexPtr, topRightU); this.vertexPtr += Float.BYTES;
+        MemoryUtil.memPutFloat(this.vertexPtr, topRightV); this.vertexPtr += Float.BYTES;
+        MemoryUtil.memPutInt(this.vertexPtr, imageIndex); this.vertexPtr += Integer.BYTES;
+        MemoryUtil.memPutInt(this.vertexPtr, transformIdx); this.vertexPtr += Integer.BYTES;
+        MemoryUtil.memPutInt(this.vertexPtr, tintIdx); this.vertexPtr += Integer.BYTES;
 
-        MemoryUtil.memPutFloat(vertexPtr, topLeftX); vertexPtr += Float.BYTES;
-        MemoryUtil.memPutFloat(vertexPtr, topLeftY); vertexPtr += Float.BYTES;
-        MemoryUtil.memPutFloat(vertexPtr, texture.bottomLeftU()); vertexPtr += Float.BYTES;
-        MemoryUtil.memPutFloat(vertexPtr, texture.bottomLeftV()); vertexPtr += Float.BYTES;
-        MemoryUtil.memPutInt(vertexPtr, texIdx); vertexPtr += Integer.BYTES;
-        MemoryUtil.memPutInt(vertexPtr, transformIdx); vertexPtr += Integer.BYTES;
-        MemoryUtil.memPutInt(vertexPtr, tintIdx); vertexPtr += Integer.BYTES;
+        MemoryUtil.memPutFloat(this.vertexPtr, topLeftX); this.vertexPtr += Float.BYTES;
+        MemoryUtil.memPutFloat(this.vertexPtr, topLeftY); this.vertexPtr += Float.BYTES;
+        MemoryUtil.memPutFloat(this.vertexPtr, bottomLeftU); this.vertexPtr += Float.BYTES;
+        MemoryUtil.memPutFloat(this.vertexPtr, bottomLeftV); this.vertexPtr += Float.BYTES;
+        MemoryUtil.memPutInt(this.vertexPtr, imageIndex); this.vertexPtr += Integer.BYTES;
+        MemoryUtil.memPutInt(this.vertexPtr, transformIdx); this.vertexPtr += Integer.BYTES;
+        MemoryUtil.memPutInt(this.vertexPtr, tintIdx); this.vertexPtr += Integer.BYTES;
 
-        MemoryUtil.memPutFloat(vertexPtr, topRightX); vertexPtr += Float.BYTES;
-        MemoryUtil.memPutFloat(vertexPtr, topRightY); vertexPtr += Float.BYTES;
-        MemoryUtil.memPutFloat(vertexPtr, texture.bottomRightU()); vertexPtr += Float.BYTES;
-        MemoryUtil.memPutFloat(vertexPtr, texture.bottomRightV()); vertexPtr += Float.BYTES;
-        MemoryUtil.memPutInt(vertexPtr, texIdx); vertexPtr += Integer.BYTES;
-        MemoryUtil.memPutInt(vertexPtr, transformIdx); vertexPtr += Integer.BYTES;
-        MemoryUtil.memPutInt(vertexPtr, tintIdx);
-
-        this.vertexWriteOffset += (16 * Float.BYTES) + (12 * Integer.BYTES);
+        MemoryUtil.memPutFloat(this.vertexPtr, topRightX); this.vertexPtr += Float.BYTES;
+        MemoryUtil.memPutFloat(this.vertexPtr, topRightY); this.vertexPtr += Float.BYTES;
+        MemoryUtil.memPutFloat(this.vertexPtr, bottomRightU); this.vertexPtr += Float.BYTES;
+        MemoryUtil.memPutFloat(this.vertexPtr, bottomRightV); this.vertexPtr += Float.BYTES;
+        MemoryUtil.memPutInt(this.vertexPtr, imageIndex); this.vertexPtr += Integer.BYTES;
+        MemoryUtil.memPutInt(this.vertexPtr, transformIdx); this.vertexPtr += Integer.BYTES;
+        MemoryUtil.memPutInt(this.vertexPtr, tintIdx); this.vertexPtr += Integer.BYTES;
     }
 
     public void recordCommands(MemoryStack stack, SwapChain swapChain, ResourceManager resourceManager, ViewportScissor viewportScissor, GraphicsPipeline pipeline, int imageIndex, VkClearColorValue clearColorValue, OrthographicCamera camera) {
@@ -235,7 +229,7 @@ public class FrameResources implements AutoCloseable {
         VK14.vkCmdBindVertexBuffers(this.commandBuffer, 0, stack.longs(this.vertexBuffer.getBuffer()), stack.longs(0));
         VK14.vkCmdBindIndexBuffer(this.commandBuffer, this.indexBuffer.getBuffer(), 0, VK14.VK_INDEX_TYPE_UINT16);
 
-        VK14.vkCmdDrawIndexed(this.commandBuffer, this.indexWriteOffset / Short.BYTES, 1, 0, 0, 0);
+        VK14.vkCmdDrawIndexed(this.commandBuffer, this.writtenQuads * 6, 1, 0, 0, 0);
 
         VK14.vkCmdEndRendering(this.commandBuffer);
 
@@ -285,15 +279,15 @@ public class FrameResources implements AutoCloseable {
         this.writtenTransforms = 0;
         this.writtenTints = 0;
 
-        this.vertexWriteOffset = 0;
+        this.vertexPtr = this.baseVertexPtr;
 
-        this.indexWriteOffset = 0;
+        this.indexPtr = this.baseIndexPtr;
         this.indexOffset = 0;
 
-        this.transformWriteOffset = MiscUtils.MATRIX_2F_BYTES + Float.BYTES * 2;
+        this.transformPtr = this.baseTransformPtr + (MiscUtils.MATRIX_2F_BYTES + Float.BYTES * 2);
         this.transformIndex = 1;
 
-        this.tintWriteOffset = Float.BYTES * 4;
+        this.tintPtr = this.baseTintPtr + (Float.BYTES * 4);
         this.tintIndex = 1;
     }
 
