@@ -74,11 +74,11 @@ public class BakedBitmapFont implements AutoCloseable {
 
     public void loadTextureRegionsAndGlyphData(MemoryStack stack, TextureAtlas fontAtlas, STBTTPackedchar.Buffer charsData) {
         float fontScale = STBTruetype.stbtt_ScaleForPixelHeight(this.fontInfo, this.bitmapFont.getCharPixelHeight());
+        float atlasWidth = fontAtlas.getWidth();
+        float atlasHeight = fontAtlas.getHeight();
 
         for (int i = 0; i < this.bakedCodepointsBuff.numCodepoints(); ++i) {
             STBTTPackedchar charData = charsData.get(i);
-            float atlasWidth = fontAtlas.getWidth();
-            float atlasHeight = fontAtlas.getHeight();
             float startX = charData.x0();
             float endX = charData.x1();
             float startY = charData.y0();
