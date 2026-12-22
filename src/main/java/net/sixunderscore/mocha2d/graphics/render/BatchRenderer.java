@@ -153,31 +153,29 @@ public class BatchRenderer implements AutoCloseable {
                     cursorY -= charPixelHeight * charScale;
                 }
                 default -> {
-                    GlyphData glyphData = bitmapFont.getGlyphData(c);
+                    GlyphData data = bitmapFont.getGlyphData(c);
 
-                    if (glyphData == null) {
+                    if (data == null) {
                         this.resourceManager.addNewCharToBake(bitmapFont.getResourceKey(), c);
                         foundUnbakedChars = true;
                         continue;
                     }
 
-                    TextureRegion texture = glyphData.textureRegion();
-
-                    float width = texture.width() * charScale;
-                    float height = texture.height() * charScale;
+                    float width = data.width() * charScale;
+                    float height = data.height() * charScale;
                     float charX = cursorX;
                     float endCharX = charX + width;
-                    float charY = cursorY + glyphData.descent() * charScale;
+                    float charY = cursorY + data.descent() * charScale;
                     float endCharY = charY + height;
 
                     frameResources.writeQuadToBuffers(
-                            texture.imageIndex(),
-                            texture.topLeftU(), texture.topLeftV(), texture.topRightU(), texture.topRightV(), texture.bottomLeftU(), texture.bottomLeftV(), texture.bottomRightU(), texture.bottomRightV(),
+                            bitmapFont.getAtlasImageIndex(),
+                            data.topLeftU(), data.topLeftV(), data.topRightU(), data.topRightV(), data.bottomLeftU(), data.bottomLeftV(), data.bottomRightU(), data.bottomRightV(),
                             charX, charY, endCharX, charY, charX, endCharY, endCharX, endCharY,
                             transformIndex, tintIndex
                     );
 
-                    cursorX += glyphData.advance() * charScale;
+                    cursorX += data.advance() * charScale;
                 }
             }
         }

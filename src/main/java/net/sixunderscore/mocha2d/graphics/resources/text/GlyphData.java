@@ -1,8 +1,11 @@
 package net.sixunderscore.mocha2d.graphics.resources.text;
 
-import net.sixunderscore.mocha2d.graphics.resources.textures.TextureRegion;
-
 public record GlyphData(
-        TextureRegion textureRegion,
+        int width,
+        int height,
+        float topLeftU, float topLeftV,
+        float topRightU, float topRightV,
+        float bottomLeftU, float bottomLeftV,
+        float bottomRightU, float bottomRightV,
         float descent, float advance
 ) {}

@@ -1,7 +1,6 @@
 package net.sixunderscore.mocha2d.graphics.resources.text;
 
 import net.sixunderscore.mocha2d.graphics.resources.textures.TextureAtlas;
-import net.sixunderscore.mocha2d.graphics.resources.textures.TextureRegion;
 import org.lwjgl.stb.*;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
@@ -78,10 +77,28 @@ public class BakedBitmapFont implements AutoCloseable {
 
         for (int i = 0; i < this.bakedCodepointsBuff.numCodepoints(); ++i) {
             STBTTPackedchar charData = charsData.get(i);
-            TextureRegion charTextureRegion = fontAtlas.getRegion(charData.x0(), charData.x1(), charData.y0(), charData.y1());
+            float atlasWidth = fontAtlas.getWidth();
+            float atlasHeight = fontAtlas.getHeight();
+            float startX = charData.x0();
+            float endX = charData.x1();
+            float startY = charData.y0();
+            float endY = charData.y1();
+
+            float u0 = startX / atlasWidth;
+            float v0 = startY / atlasHeight;
+            float u1 = endX / atlasWidth;
+            float v1 = endY / atlasHeight;
+
             int codepoint = this.bakedCodepointsBuff.get(i);
 
-            this.bitmapFont.putGlyphData(codepoint, new GlyphData(charTextureRegion, this.getCharDescent(stack, this.fontInfo, codepoint, fontScale), charData.xadvance()));
+            this.bitmapFont.putGlyphData(codepoint,
+                    new GlyphData(
+                            (int) (endX - startX), (int) (endY - startY),
+                            u0, v1, u1, v1, u0, v0, u1, v0,
+                            this.getCharDescent(stack, this.fontInfo, codepoint, fontScale),
+                            charData.xadvance()
+                    )
+            );
         }
     }
 

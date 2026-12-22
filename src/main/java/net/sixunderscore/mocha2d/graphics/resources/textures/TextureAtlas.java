@@ -122,6 +122,14 @@ public class TextureAtlas implements AutoCloseable {
         return this.pixelated;
     }
 
+    public int getWidth() {
+        return this.width;
+    }
+
+    public int getHeight() {
+        return this.height;
+    }
+
     public TextureRegion getFull() {
         return new TextureRegion(
                 this.imageIndex,
