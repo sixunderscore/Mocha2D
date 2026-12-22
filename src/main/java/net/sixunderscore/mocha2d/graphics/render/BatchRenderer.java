@@ -139,6 +139,7 @@ public class BatchRenderer implements AutoCloseable {
         float cursorY = y;
         int strLength = text.length();
         int charPixelHeight = bitmapFont.getCharPixelHeight();
+        int imageIndex = bitmapFont.getAtlasImageIndex();
         boolean foundUnbakedChars = false;
         int c;
 
@@ -169,7 +170,7 @@ public class BatchRenderer implements AutoCloseable {
                     float endCharY = charY + height;
 
                     frameResources.writeQuadToBuffers(
-                            bitmapFont.getAtlasImageIndex(),
+                            imageIndex,
                             data.topLeftU(), data.topLeftV(), data.topRightU(), data.topRightV(), data.bottomLeftU(), data.bottomLeftV(), data.bottomRightU(), data.bottomRightV(),
                             charX, charY, endCharX, charY, charX, endCharY, endCharX, endCharY,
                             transformIndex, tintIndex
